@@ -184,12 +184,13 @@ export default function WorkspaceSettingsPage() {
 
 // ── Bring Your Own Bucket ─────────────────────────────────────────────
 
-type Provider = "s3" | "r2" | "vercel";
+type Provider = "s3" | "r2" | "vercel" | "bunny";
 
 const PROVIDER_LABELS: Record<Provider, string> = {
   s3: "Amazon S3",
   r2: "Cloudflare R2",
   vercel: "Vercel Blob",
+  bunny: "Bunny Storage",
 };
 
 function BringYourOwnBucket() {
@@ -209,6 +210,9 @@ function BringYourOwnBucket() {
   const [r2AccountId, setR2AccountId] = useState("");
   const [r2AccessKeyId, setR2AccessKeyId] = useState("");
   const [r2SecretAccessKey, setR2SecretAccessKey] = useState("");
+
+  // Credentials - Bunny
+  const [bunnyApiKey, setBunnyApiKey] = useState("");
 
   // Credentials - Vercel
   const [vercelToken, setVercelToken] = useState("");
@@ -251,6 +255,7 @@ function BringYourOwnBucket() {
       setR2AccountId("");
       setR2AccessKeyId("");
       setR2SecretAccessKey("");
+      setBunnyApiKey("");
       setVercelToken("");
       setTestResult(null);
       setHasEdited(false);
@@ -280,17 +285,34 @@ function BringYourOwnBucket() {
           accessKeyId: r2AccessKeyId,
           secretAccessKey: r2SecretAccessKey,
         };
+      case "bunny":
+        return { provider: "bunny" as const, apiKey: bunnyApiKey };
       case "vercel":
         return { provider: "vercel" as const, readWriteToken: vercelToken };
     }
   }
 
   function buildPayload() {
+    const REGION_HOSTNAMES: Record<string, string> = {
+      de: "storage.bunnycdn.com",
+      ny: "ny.storage.bunnycdn.com",
+      la: "la.storage.bunnycdn.com",
+      sg: "sg.storage.bunnycdn.com",
+      syd: "syd.storage.bunnycdn.com",
+      uk: "uk.storage.bunnycdn.com",
+      se: "se.storage.bunnycdn.com",
+      br: "br.storage.bunnycdn.com",
+      jh: "jh.storage.bunnycdn.com",
+    };
+
     return {
       provider,
       bucket: provider === "vercel" ? "vercel-blob" : bucket,
       region: region || undefined,
-      endpoint: endpoint || undefined,
+      endpoint:
+        provider === "bunny"
+          ? REGION_HOSTNAMES[region || "de"]
+          : endpoint || undefined,
       credentials: buildCredentials(),
     };
   }
@@ -302,6 +324,8 @@ function BringYourOwnBucket() {
         return !!accessKeyId && !!secretAccessKey;
       case "r2":
         return !!r2AccountId && !!r2AccessKeyId && !!r2SecretAccessKey;
+      case "bunny":
+        return !!bunnyApiKey;
       case "vercel":
         return !!vercelToken;
     }
@@ -349,6 +373,7 @@ function BringYourOwnBucket() {
             <SelectContent>
               <SelectItem value="s3">Amazon S3</SelectItem>
               <SelectItem value="r2">Cloudflare R2</SelectItem>
+              <SelectItem value="bunny">Bunny Storage</SelectItem>
               <SelectItem value="vercel">Vercel Blob</SelectItem>
             </SelectContent>
           </Select>
@@ -356,14 +381,20 @@ function BringYourOwnBucket() {
 
         {provider !== "vercel" && (
           <div className="space-y-2">
-            <label className="text-sm font-medium">Bucket name</label>
+            <label className="text-sm font-medium">
+              {provider === "bunny" ? "Storage zone name" : "Bucket name"}
+            </label>
             <Input
               value={bucket}
               onChange={(e) => {
                 setBucket(e.target.value);
                 markEdited();
               }}
-              placeholder="my-storage-bucket"
+              placeholder={
+                provider === "bunny"
+                  ? "my-storage-zone"
+                  : "my-storage-bucket"
+              }
             />
           </div>
         )}
@@ -515,6 +546,73 @@ function BringYourOwnBucket() {
                     existing
                       ? "Enter new value to update"
                       : "R2 Secret Access Key"
+                  }
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        {provider === "bunny" && (
+          <>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Region</label>
+              <Select
+                value={region || "de"}
+                onValueChange={(v) => {
+                  setRegion(v);
+                  markEdited();
+                }}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="de">Falkenstein (EU)</SelectItem>
+                  <SelectItem value="ny">New York (US East)</SelectItem>
+                  <SelectItem value="la">Los Angeles (US West)</SelectItem>
+                  <SelectItem value="sg">Singapore (Asia)</SelectItem>
+                  <SelectItem value="syd">Sydney (Oceania)</SelectItem>
+                  <SelectItem value="uk">London (UK)</SelectItem>
+                  <SelectItem value="se">Stockholm (EU North)</SelectItem>
+                  <SelectItem value="br">S&#227;o Paulo (South America)</SelectItem>
+                  <SelectItem value="jh">Johannesburg (Africa)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Separator />
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium">Credentials</label>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 text-xs"
+                  onClick={() => setShowSecrets(!showSecrets)}
+                >
+                  {showSecrets ? (
+                    <EyeOff className="size-3 mr-1" />
+                  ) : (
+                    <Eye className="size-3 mr-1" />
+                  )}
+                  {showSecrets ? "Hide" : "Show"}
+                </Button>
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs text-muted-foreground">
+                  Storage API Key
+                </label>
+                <Input
+                  type={showSecrets ? "text" : "password"}
+                  value={bunnyApiKey}
+                  onChange={(e) => {
+                    setBunnyApiKey(e.target.value);
+                    markEdited();
+                  }}
+                  placeholder={
+                    existing
+                      ? "Enter new value to update"
+                      : "Storage zone password"
                   }
                 />
               </div>

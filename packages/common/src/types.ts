@@ -1,4 +1,4 @@
-export type StorageProvider = 'local' | 's3' | 'r2' | 'vercel';
+export type StorageProvider = 'local' | 's3' | 'r2' | 'vercel' | 'bunny';
 
 export type FileStatus = 'uploading' | 'ready' | 'failed';
 

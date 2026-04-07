@@ -27,7 +27,7 @@ function buildConfig(row: {
     );
   }
   return {
-    provider: row.provider as "s3" | "r2" | "vercel",
+    provider: row.provider as "s3" | "r2" | "vercel" | "bunny",
     bucket: row.bucket,
     region: row.region,
     endpoint: row.endpoint,

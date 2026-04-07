@@ -19,7 +19,7 @@ export const workspaceStorageConfigs = pgTable(
     workspaceId: uuid("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    provider: varchar("provider", { length: 20 }).notNull(), // 's3' | 'r2' | 'vercel'
+    provider: varchar("provider", { length: 20 }).notNull(), // 's3' | 'r2' | 'vercel' | 'bunny'
     bucket: varchar("bucket", { length: 255 }).notNull(),
     region: varchar("region", { length: 50 }),
     endpoint: text("endpoint"), // Custom endpoint for S3-compatible / R2

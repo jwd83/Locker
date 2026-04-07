@@ -27,15 +27,21 @@ const vercelCredentialsSchema = z.object({
   readWriteToken: z.string().min(1, "Read/Write Token is required"),
 });
 
+const bunnyCredentialsSchema = z.object({
+  provider: z.literal("bunny"),
+  apiKey: z.string().min(1, "Storage API Key is required"),
+});
+
 const credentialsSchema = z.discriminatedUnion("provider", [
   s3CredentialsSchema,
   r2CredentialsSchema,
   vercelCredentialsSchema,
+  bunnyCredentialsSchema,
 ]);
 
 const saveConfigSchema = z
   .object({
-    provider: z.enum(["s3", "r2", "vercel"]),
+    provider: z.enum(["s3", "r2", "vercel", "bunny"]),
     bucket: z.string().min(1, "Bucket name is required"),
     region: z.string().optional(),
     endpoint: z.string().optional(),

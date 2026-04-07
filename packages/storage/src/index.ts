@@ -5,21 +5,25 @@ import type { S3StorageConfig } from "./s3";
 import { R2StorageAdapter } from "./r2";
 import type { R2StorageConfig } from "./r2";
 import { VercelBlobAdapter } from "./vercel";
+import { BunnyStorageAdapter } from "./bunny";
 import { verifyLocalFileSignature } from "./local-signing";
 
 import type { VercelBlobConfig } from "./vercel";
+import type { BunnyStorageConfig } from "./bunny";
 
 export type {
   StorageProvider,
   S3StorageConfig,
   R2StorageConfig,
   VercelBlobConfig,
+  BunnyStorageConfig,
 };
 export {
   LocalStorageAdapter,
   S3StorageAdapter,
   R2StorageAdapter,
   VercelBlobAdapter,
+  BunnyStorageAdapter,
 };
 export { verifyLocalFileSignature };
 
@@ -31,6 +35,8 @@ export function createStorage(): StorageProvider {
       return new R2StorageAdapter();
     case "vercel":
       return new VercelBlobAdapter();
+    case "bunny":
+      return new BunnyStorageAdapter();
     case "local":
     default:
       return new LocalStorageAdapter();
@@ -48,10 +54,11 @@ export type StorageCredentials =
       accessKeyId: string;
       secretAccessKey: string;
     }
-  | { provider: "vercel"; readWriteToken: string };
+  | { provider: "vercel"; readWriteToken: string }
+  | { provider: "bunny"; apiKey: string };
 
 export interface WorkspaceStorageConfig {
-  provider: "s3" | "r2" | "vercel";
+  provider: "s3" | "r2" | "vercel" | "bunny";
   bucket: string;
   region?: string | null;
   endpoint?: string | null;
@@ -86,6 +93,12 @@ export function createStorageFromConfig(
     case "vercel":
       return new VercelBlobAdapter({
         token: creds.readWriteToken,
+      });
+    case "bunny":
+      return new BunnyStorageAdapter({
+        apiKey: creds.apiKey,
+        storageZoneName: config.bucket,
+        hostname: config.endpoint ?? undefined,
       });
     default:
       return createStorage();
